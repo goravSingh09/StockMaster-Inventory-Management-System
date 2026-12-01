@@ -10,3 +10,5 @@ services:
         value: 8080
       - key: SPRING_PROFILES_ACTIVE
         value: production
+      - key: ADMIN_INITIAL_PASSWORD
+        sync: false

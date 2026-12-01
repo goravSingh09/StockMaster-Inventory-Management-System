@@ -29,6 +29,12 @@ public class Admin {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "recovery_used")
+    private Boolean recoveryUsed = false;
+
+    @Column(name = "recovery_used_at")
+    private LocalDateTime recoveryUsedAt;
+
     public Admin() {
     }
 
@@ -95,5 +101,21 @@ public class Admin {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Boolean getRecoveryUsed() {
+        return recoveryUsed;
+    }
+
+    public void setRecoveryUsed(Boolean recoveryUsed) {
+        this.recoveryUsed = recoveryUsed;
+    }
+
+    public LocalDateTime getRecoveryUsedAt() {
+        return recoveryUsedAt;
+    }
+
+    public void setRecoveryUsedAt(LocalDateTime recoveryUsedAt) {
+        this.recoveryUsedAt = recoveryUsedAt;
     }
 }

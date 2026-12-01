@@ -7,6 +7,7 @@ import com.stockmaster.service.DsaIndexService;
 import com.stockmaster.service.SaleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,18 @@ public class DataInitializer implements CommandLineRunner {
     private final DsaIndexService dsaIndexService;
     private final SaleService saleService;
 
+    @Value("${app.admin.username:admin}")
+    private String initialAdminUsername = "admin";
+
+    @Value("${app.admin.initial-password:}")
+    private String initialAdminPassword = "";
+
+    @Value("${app.admin.recovery-enabled:false}")
+    private boolean recoveryEnabled = false;
+
+    @Value("${app.admin.recovery-password:}")
+    private String recoveryPassword = "";
+
     public DataInitializer(AdminRepository adminRepository,
                            ProductRepository productRepository,
                            StockTransactionRepository transactionRepository,
@@ -52,6 +65,7 @@ public class DataInitializer implements CommandLineRunner {
     @Transactional
     public void run(String... args) throws Exception {
         seedAdminUser();
+        applyOneTimeRecoveryIfConfigured();
         seedSampleProductsAndTransactions();
         seedSampleSales();
 
@@ -64,17 +78,32 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedAdminUser() {
-        if (!adminRepository.existsByUsername("admin")) {
-            Admin admin = new Admin(
-                    "admin",
-                    authService.hashPassword("admin123"),
-                    "System Administrator",
-                    "admin@stockmaster.com",
-                    "ADMIN"
-            );
-            adminRepository.save(admin);
-            log.info("Default Admin account seeded: admin / admin123");
+        String username = (initialAdminUsername == null || initialAdminUsername.isBlank())
+                ? "admin"
+                : initialAdminUsername.trim();
+
+        if (adminRepository.existsByUsername(username)) {
+            return;
         }
+
+        if (initialAdminPassword == null || initialAdminPassword.isBlank()) {
+            log.warn("Administrator '{}' not found and ADMIN_INITIAL_PASSWORD is not set; skipping initial admin bootstrap.", username);
+            return;
+        }
+
+        Admin admin = new Admin(
+                username,
+                authService.hashPassword(initialAdminPassword),
+                "System Administrator",
+                "admin@stockmaster.com",
+                "ADMIN"
+        );
+        adminRepository.save(admin);
+        log.info("Initial administrator account '{}' initialized from environment configuration.", username);
+    }
+
+    private void applyOneTimeRecoveryIfConfigured() {
+        authService.applyOneTimeRecovery(initialAdminUsername, recoveryEnabled, recoveryPassword);
     }
 
     private void seedSampleProductsAndTransactions() {

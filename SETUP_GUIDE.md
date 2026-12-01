@@ -102,16 +102,16 @@ Or via Maven:
 
 ---
 
-## 4. Default Administrator Credentials
+## 4. Administrator Account Bootstrap
 
-When the system initializes for the first time, `DataInitializer` automatically provisions the default administrator account:
+When the system initializes an empty database for the first time, `DataInitializer` provisions the administrator account from environment configuration:
 
-| Field | Default Value | Notes |
+| Variable / Setting | Value / Configuration | Notes |
 | :--- | :--- | :--- |
 | **Login URL** | `http://localhost:8080/login` | Redirected automatically from `/` |
-| **Username** | `admin` | Case-insensitive |
-| **Password** | `admin123` | Encrypted in DB with BCrypt ($Cost = 10$) |
-| **Role** | Super Administrator | Full access to all modules and DSA analysis |
+| **`ADMIN_USERNAME`** | Environment variable (defaults to `admin`) | Administrator login username |
+| **`ADMIN_INITIAL_PASSWORD`** | **Required on empty DB** (set via env var) | Hashed with BCrypt ($Cost = 10$) before storage; never hardcoded |
+| **Password Rotation** | Topbar Menu -> **Change Password** (`/account/password`) | Verifies current password via BCrypt and rotates session ID |
 
 ---
 

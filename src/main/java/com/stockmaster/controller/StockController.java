@@ -1,7 +1,7 @@
 package com.stockmaster.controller;
 
+import com.stockmaster.dto.AdminSessionDto;
 import com.stockmaster.dto.StockOperationDto;
-import com.stockmaster.entity.Admin;
 import com.stockmaster.entity.StockTransaction;
 import com.stockmaster.entity.TransactionType;
 import com.stockmaster.service.AdminAuthService;
@@ -63,7 +63,7 @@ public class StockController {
             return "stock/index";
         }
 
-        Admin admin = authService.getLoggedInAdmin(session);
+        AdminSessionDto admin = authService.getLoggedInAdmin(session);
         String username = (admin != null) ? admin.getUsername() : "Admin";
 
         StockTransaction tx = stockService.processStockOperation(dto, username);

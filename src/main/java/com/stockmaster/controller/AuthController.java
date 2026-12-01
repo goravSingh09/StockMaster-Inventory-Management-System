@@ -1,6 +1,10 @@
 package com.stockmaster.controller;
 
+import com.stockmaster.config.CsrfTokenService;
 import com.stockmaster.service.AdminAuthService;
+import com.stockmaster.service.LoginRateLimiterService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,9 +17,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AuthController {
 
     private final AdminAuthService authService;
+    private final LoginRateLimiterService rateLimiterService;
+    private final CsrfTokenService csrfTokenService;
 
-    public AuthController(AdminAuthService authService) {
+    public AuthController(AdminAuthService authService,
+                          LoginRateLimiterService rateLimiterService,
+                          CsrfTokenService csrfTokenService) {
         this.authService = authService;
+        this.rateLimiterService = rateLimiterService;
+        this.csrfTokenService = csrfTokenService;
     }
 
     @GetMapping("/login")
@@ -29,12 +39,12 @@ public class AuthController {
         }
 
         if (error != null) {
-            model.addAttribute("errorMessage", "Invalid Admin username or password. Please try again.");
+            model.addAttribute("errorMessage", "Invalid username or password. Please try again.");
         }
         if (logout != null) {
             model.addAttribute("successMessage", "You have been logged out successfully.");
         }
-        model.addAttribute("redirect", redirect);
+        model.addAttribute("redirect", isSafeRedirectPath(redirect) ? redirect : "");
         return "login";
     }
 
@@ -42,19 +52,38 @@ public class AuthController {
     public String processLogin(@RequestParam("username") String username,
                                @RequestParam("password") String password,
                                @RequestParam(value = "redirect", required = false) String redirect,
-                               HttpSession session,
+                               HttpServletRequest request,
+                               HttpServletResponse response,
+                               Model model,
                                RedirectAttributes redirectAttributes) {
-        boolean authenticated = authService.authenticate(username, password, session);
+        String clientIp = extractClientIp(request);
+
+        if (rateLimiterService.isBlocked(clientIp, username)) {
+            response.setStatus(429);
+            HttpSession session = request.getSession(true);
+            String token = csrfTokenService.getOrCreateToken(session);
+            request.setAttribute(CsrfTokenService.REQUEST_ATTR_CSRF, csrfTokenService.toView(token));
+            model.addAttribute("errorMessage", "Too many failed login attempts. Please wait 15 minutes before trying again.");
+            model.addAttribute("redirect", isSafeRedirectPath(redirect) ? redirect : "");
+            return "login";
+        }
+
+        boolean authenticated = authService.authenticate(username, password, request);
         if (authenticated) {
-            redirectAttributes.addFlashAttribute("successMessage", "Welcome back, " + username + "!");
-            if (redirect != null && !redirect.isBlank() && !redirect.contains("login")) {
+            rateLimiterService.resetAttempts(clientIp, username);
+            redirectAttributes.addFlashAttribute("successMessage", "Welcome back, " + username.trim() + "!");
+            if (isSafeRedirectPath(redirect)) {
                 return "redirect:" + redirect;
             }
             return "redirect:/dashboard";
         }
 
-        redirectAttributes.addFlashAttribute("errorMessage", "Invalid credentials. Use 'admin' / 'admin123'");
-        return "redirect:/login" + (redirect != null ? "?redirect=" + redirect : "");
+        rateLimiterService.recordFailure(clientIp, username);
+        redirectAttributes.addFlashAttribute("errorMessage", "Invalid username or password. Please try again.");
+        if (isSafeRedirectPath(redirect)) {
+            redirectAttributes.addAttribute("redirect", redirect);
+        }
+        return "redirect:/login";
     }
 
     @GetMapping("/logout")
@@ -62,5 +91,30 @@ public class AuthController {
         authService.logout(session);
         redirectAttributes.addFlashAttribute("successMessage", "You have safely logged out.");
         return "redirect:/login?logout";
+    }
+
+    /**
+     * Restricts post-login redirects strictly to local relative application paths.
+     */
+    public static boolean isSafeRedirectPath(String redirect) {
+        if (redirect == null || redirect.isBlank()) {
+            return false;
+        }
+        String trimmed = redirect.trim();
+        if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+            return false;
+        }
+        if (trimmed.contains("://") || trimmed.contains("\r") || trimmed.contains("\n") || trimmed.contains("\\")) {
+            return false;
+        }
+        return !trimmed.startsWith("/login") && !trimmed.startsWith("/logout");
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String forwardedFor = request.getHeader("X-Forwarded-For");
+        if (forwardedFor != null && !forwardedFor.isBlank()) {
+            return forwardedFor.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

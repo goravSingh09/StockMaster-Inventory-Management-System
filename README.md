@@ -37,10 +37,10 @@ All five core algorithms are authored **completely from scratch in pure Core Jav
 ## 📦 Key Website Modules
 
 ### 1. 🔐 Admin Authentication
-- Dedicated login portal with credential validation.
-- Passwords secured with **BCrypt salted cryptographic hashing** ($Cost = 10$).
-- Session protection via Spring Web `HandlerInterceptor` (`AuthInterceptor`).
-- Pre-seeded superadmin: `username: admin`, `password: admin123`.
+- Dedicated login portal with credential validation and sliding-window brute-force rate limiting.
+- Passwords secured with **BCrypt salted cryptographic hashing** ($Cost = 10$), with in-app Change Password support.
+- Session protection via Spring Web `HandlerInterceptor` (`AuthInterceptor`), session ID rotation on login, and synchronizer-token CSRF protection.
+- Initial administrator password is provisioned from the `ADMIN_INITIAL_PASSWORD` environment variable on first startup.
 
 ### 2. 📊 Executive Dashboard
 - **Real-Time KPI Cards**: Total Products, Total Physical Stock Units, Total Inventory Valuation, Total Sales Volume, and Aggregate Gross Revenue.
@@ -124,8 +124,7 @@ java -jar target/stockmaster-inventory-system-1.0.0.jar --server.port=8085
 
 ### Accessing the Application
 - **URL**: `http://localhost:8080` (or `http://localhost:8085`)
-- **Default Username**: `admin`
-- **Default Password**: `admin123`
+- **Initial Bootstrap**: Set `ADMIN_INITIAL_PASSWORD` (and optionally `ADMIN_USERNAME`, defaults to `admin`) before starting on an empty database, then sign in at `/login` and rotate your password via **Change Password**.
 
 ---
 

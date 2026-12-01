@@ -68,7 +68,7 @@
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-person"></i></span>
                     <input type="text" class="form-control border-start-0 ps-0" id="username" name="username"
-                           value="admin" required autofocus placeholder="Enter admin username">
+                           required autofocus autocomplete="username" placeholder="Enter admin username">
                 </div>
             </div>
 
@@ -77,7 +77,7 @@
                 <div class="input-group">
                     <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-lock"></i></span>
                     <input type="password" class="form-control border-start-0 ps-0" id="password" name="password"
-                           value="admin123" required placeholder="Enter password">
+                           required autocomplete="current-password" placeholder="Enter password">
                 </div>
             </div>
 
@@ -86,15 +86,9 @@
             </button>
         </form>
 
-        <div class="mt-4 p-2 bg-light rounded text-center border">
-            <small class="text-muted d-block">Default Evaluation Credentials:</small>
-            <span class="badge bg-secondary-subtle text-dark border me-1">Username: <strong>admin</strong></span>
-            <span class="badge bg-secondary-subtle text-dark border">Password: <strong>admin123</strong></span>
-        </div>
-
         <div class="mt-3 text-center">
             <small class="text-muted" style="font-size: 0.72rem;">
-                <i class="bi bi-shield-check text-success me-1"></i> BCrypt Hashed Security &bull; StockMaster Enterprise
+                <i class="bi bi-shield-check text-success me-1"></i> BCrypt Hashed &bull; CSRF &amp; Session Protected
             </small>
         </div>
     </div>

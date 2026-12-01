@@ -92,6 +92,5 @@ CREATE TABLE `sale_items` (
     INDEX `idx_item_product` (`product_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Initial Seed Admin (password: admin123 hashed with BCrypt)
-INSERT INTO `admin` (`username`, `password_hash`, `full_name`, `email`, `role`, `created_at`)
-VALUES ('admin', '$2a$10$e8wF58f62pZt3jV0QZ1Uyeq3iB/J8vA.oR0X4v9q0k0Z0v1y.K8Oa', 'System Administrator', 'admin@stockmaster.com', 'ADMIN', NOW());
+-- Administrator accounts are bootstrapped at startup via ADMIN_INITIAL_PASSWORD environment variable
+-- using BCrypt hashing in DataInitializer (no hardcoded credentials in SQL scripts).
