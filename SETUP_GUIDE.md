@@ -154,7 +154,6 @@ Once the application is running, access the following routes in your web browser
 | **Printable Invoice** | `http://localhost:8080/sales/invoice/{id}` | Official commercial tax invoice receipt ready for printing / PDF export |
 | **Best Sellers** | `http://localhost:8080/sales/best-sellers` | Max Heap ranking of Top 5 and Top 10 best-selling inventory items |
 | **Audit History** | `http://localhost:8080/history` | Filterable chronological ledger of all physical stock transactions |
-| **DSA Performance** | `http://localhost:8080/dsa/analysis` | Live empirical benchmark across 100 to 10,000 items with interactive Chart.js graphs |
 
 ---
 
@@ -184,4 +183,4 @@ java -jar target/stockmaster-inventory-system-1.0.0.jar
 1. Open the source code directory: `src/main/java/com/stockmaster/dsa/`.
 2. Show the viva examiner `HashTable.java`, `AVLTree.java`, `MaxHeap.java`, `BinarySearch.java`, `MergeSort.java`, and `QuickSort.java`.
 3. Open `DsaIndexService.java` to demonstrate how `HashTable` and `AVLTree` are maintained directly in memory and queried during live searches.
-4. Navigate to the **DSA Performance Analysis** tab (`/dsa/analysis`) on the website to demonstrate the real-time nanosecond benchmarks.
+4. Navigate to the **Advanced Search** tab (`/search`) on the website to demonstrate the real-time nanosecond comparisons across Hash Table, AVL Tree, Binary Search, and Linear Search.

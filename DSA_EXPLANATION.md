@@ -221,17 +221,11 @@ Naive Quick Sort (choosing the first or last element as pivot) degrades to worst
 
 ---
 
-## 8. Empirical Performance Benchmarking (`DsaBenchmarkService`)
+## 8. Empirical Performance Timing in Advanced Search (`SearchController`)
 
-StockMaster includes an integrated empirical benchmarking engine running live experiments via `System.nanoTime()` across 4 standard data sizes:
+StockMaster includes integrated empirical timing via `System.nanoTime()` in the Advanced Search workbench (`/search`):
 
-$$\mathcal{D} \in \{100, \quad 1{,}000, \quad 5{,}000, \quad 10{,}000\}$$
-
-### Benchmark Methodology:
-1. **Synthetic Data Synthesis**: Generates unique, non-trivial `Product` models with randomized pricing, categories, and IDs.
-2. **JVM Warm-up Iterations**: Executes 500 untimed burn-in cycles before recording metrics. This forces the HotSpot JVM to compile bytecodes to native machine instructions (JIT C1/C2 compilation) and populates processor branch predictors, eliminating JVM initialization noise.
-3. **Multi-Trial Averaging**: Averages elapsed nanoseconds over 10 repeated trials.
-4. **Metrics Reported**:
-   - Time in nanoseconds ($\text{ns}$) and microseconds ($\mu\text{s}$).
-   - Total element comparisons executed.
-   - Algorithmic Big-O notation.
+### Search Benchmarking Methodology:
+1. **Algorithms Compared**: Hash Table $O(1)$, AVL Tree $O(\log N)$, Binary Search $O(\log N)$, and Linear Search $O(N)$ baseline.
+2. **Nanosecond Timing**: Captures precise elapsed execution duration using `System.nanoTime()`.
+3. **Execution Metrics**: Reports execution time in nanoseconds and microseconds along with theoretical complexity class.

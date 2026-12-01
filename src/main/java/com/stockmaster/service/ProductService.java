@@ -149,9 +149,11 @@ public class ProductService {
             throw new DuplicateResourceException("Product code '" + newCode + "' is already in use by another product");
         }
 
-        // Remove old key from DSA indexes if code changed
-        if (!existing.getProductCode().equals(newCode)) {
-            dsaIndexService.removeProduct(existing.getProductCode());
+        // Remove old keys from DSA indexes if code or name changed
+        String oldCode = existing.getProductCode();
+        String oldName = existing.getName();
+        if (!oldCode.equals(newCode) || (oldName != null && !oldName.equalsIgnoreCase(dto.getName().trim()))) {
+            dsaIndexService.removeProduct(oldCode, oldName);
         }
 
         existing.setProductCode(newCode);
@@ -173,6 +175,7 @@ public class ProductService {
     public void deleteProduct(Long id) {
         Product product = getProductById(id);
         String code = product.getProductCode();
+        String name = product.getName();
 
         if (saleItemRepository != null && saleItemRepository.existsByProductId(id)) {
             throw new IllegalStateException("Cannot delete product '" + product.getName() + "' because sales records reference it. To maintain financial audit history, products with sales cannot be deleted.");
@@ -182,11 +185,12 @@ public class ProductService {
         transactionRepository.deleteByProductId(id);
 
         productRepository.delete(product);
-        dsaIndexService.removeProduct(code);
+        dsaIndexService.removeProduct(code, name);
     }
 
     /**
-     * Executes the requested search algorithm and tracks real nanosecond timings and comparisons.
+     * Executes the requested search algorithm (supporting both Product Code and Name/Keyword)
+     * and tracks real nanosecond timings and comparisons.
      */
     public SearchResponseDto searchProducts(SearchRequestDto request) {
         String query = request.getQuery() != null ? request.getQuery().trim().toUpperCase() : "";
@@ -206,37 +210,109 @@ public class ProductService {
             case HASH_TABLE -> {
                 long start = System.nanoTime();
                 foundProduct = dsaIndexService.searchByHashTable(query);
-                executionTimeNs = System.nanoTime() - start;
-                comparisons = 1; // 1 hash computation + bucket probe
+                if (foundProduct != null) {
+                    executionTimeNs = System.nanoTime() - start;
+                    comparisons = 1;
+                } else {
+                    foundProduct = dsaIndexService.searchByNameHashTable(query);
+                    if (foundProduct != null) {
+                        executionTimeNs = System.nanoTime() - start;
+                        comparisons = 2;
+                    } else {
+                        List<Product> inMemory = dsaIndexService.getSortedProductsFromAVL();
+                        List<Product> pool = !inMemory.isEmpty() ? inMemory : productRepository.findAll();
+                        for (int i = 0; i < pool.size(); i++) {
+                            comparisons++;
+                            Product candidate = pool.get(i);
+                            if (candidate.getName() != null && candidate.getName().toUpperCase().contains(query)) {
+                                foundProduct = candidate;
+                                break;
+                            }
+                        }
+                        executionTimeNs = System.nanoTime() - start;
+                        comparisons = Math.max(1, comparisons);
+                    }
+                }
             }
             case AVL_TREE -> {
                 long start = System.nanoTime();
                 foundProduct = dsaIndexService.searchByAVLTree(query);
+                if (foundProduct == null) {
+                    foundProduct = dsaIndexService.searchByNameAVLTree(query);
+                }
+                if (foundProduct == null) {
+                    for (Product candidate : dsaIndexService.getSortedProductsFromAVL()) {
+                        comparisons++;
+                        if (candidate.getName() != null && candidate.getName().toUpperCase().contains(query)) {
+                            foundProduct = candidate;
+                            break;
+                        }
+                    }
+                } else {
+                    int treeHeight = dsaIndexService.getAVLTreeHeight();
+                    comparisons = Math.max(1, treeHeight);
+                }
                 executionTimeNs = System.nanoTime() - start;
-                // Height-bounded comparisons
-                int treeHeight = dsaIndexService.getAVLTreeHeight();
-                comparisons = Math.max(1, treeHeight);
+                comparisons = Math.max(1, comparisons);
             }
             case BINARY_SEARCH -> {
-                // Get products sorted by code using custom MergeSort
-                List<Product> sortedList = productRepository.findAll();
-                MergeSort.sort(sortedList, Comparator.comparing(Product::getProductCode));
+                // First try binary search on Product Code
+                List<Product> sortedByCode = new ArrayList<>(productRepository.findAll());
+                MergeSort.sort(sortedByCode, Comparator.comparing(Product::getProductCode));
 
-                BinarySearch.SearchResult<Product> result =
-                        BinarySearch.search(sortedList, query, Product::getProductCode);
+                BinarySearch.SearchResult<Product> codeResult =
+                        BinarySearch.search(sortedByCode, query, Product::getProductCode);
 
-                foundProduct = result.getFoundItem();
-                executionTimeNs = result.getExecutionTimeNs();
-                comparisons = result.getComparisons();
+                foundProduct = codeResult.getFoundItem();
+                executionTimeNs = codeResult.getExecutionTimeNs();
+                comparisons = codeResult.getComparisons();
+
+                // Fallback: binary search by exact Product Name
+                if (foundProduct == null && !sortedByCode.isEmpty()) {
+                    List<Product> sortedByName = new ArrayList<>(sortedByCode);
+                    MergeSort.sort(sortedByName, Comparator.comparing(p -> p.getName() != null ? p.getName().toUpperCase() : ""));
+
+                    BinarySearch.SearchResult<Product> nameResult =
+                            BinarySearch.search(sortedByName, query, p -> p.getName() != null ? p.getName().toUpperCase() : "");
+
+                    foundProduct = nameResult.getFoundItem();
+                    executionTimeNs += nameResult.getExecutionTimeNs();
+                    comparisons += nameResult.getComparisons();
+
+                    // Fallback: partial keyword match over product name
+                    if (foundProduct == null) {
+                        long subStart = System.nanoTime();
+                        for (Product candidate : sortedByName) {
+                            comparisons++;
+                            if (candidate.getName() != null && candidate.getName().toUpperCase().contains(query)) {
+                                foundProduct = candidate;
+                                break;
+                            }
+                        }
+                        executionTimeNs += (System.nanoTime() - subStart);
+                    }
+                }
             }
             case LINEAR_SEARCH -> {
                 List<Product> list = productRepository.findAll();
-                LinearSearch.SearchResult<Product> result =
+                LinearSearch.SearchResult<Product> codeResult =
                         LinearSearch.search(list, query, Product::getProductCode);
 
-                foundProduct = result.getFoundItem();
-                executionTimeNs = result.getExecutionTimeNs();
-                comparisons = result.getComparisons();
+                foundProduct = codeResult.getFoundItem();
+                executionTimeNs = codeResult.getExecutionTimeNs();
+                comparisons = codeResult.getComparisons();
+
+                if (foundProduct == null && !list.isEmpty()) {
+                    long nameStart = System.nanoTime();
+                    for (Product candidate : list) {
+                        comparisons++;
+                        if (candidate.getName() != null && candidate.getName().toUpperCase().contains(query)) {
+                            foundProduct = candidate;
+                            break;
+                        }
+                    }
+                    executionTimeNs += (System.nanoTime() - nameStart);
+                }
             }
         }
 

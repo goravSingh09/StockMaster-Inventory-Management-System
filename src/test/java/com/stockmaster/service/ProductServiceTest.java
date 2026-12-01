@@ -145,4 +145,20 @@ class ProductServiceTest {
         assertTrue(resp.isFound());
         assertEquals("TEST-101", resp.getProduct().getProductCode());
     }
+
+    @Test
+    @DisplayName("Should find product by Product Name across search algorithms")
+    void testSearchByProductName() {
+        dsaIndexService.indexProduct(sampleProduct);
+
+        SearchRequestDto hashReq = new SearchRequestDto("Ergonomic Keyboard", SearchRequestDto.SearchAlgorithm.HASH_TABLE);
+        SearchResponseDto hashResp = productService.searchProducts(hashReq);
+        assertTrue(hashResp.isFound());
+        assertEquals("TEST-101", hashResp.getProduct().getProductCode());
+
+        SearchRequestDto avlReq = new SearchRequestDto("Ergonomic", SearchRequestDto.SearchAlgorithm.AVL_TREE);
+        SearchResponseDto avlResp = productService.searchProducts(avlReq);
+        assertTrue(avlResp.isFound());
+        assertEquals("TEST-101", avlResp.getProduct().getProductCode());
+    }
 }

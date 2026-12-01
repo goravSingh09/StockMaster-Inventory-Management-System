@@ -1,5 +1,5 @@
 # StockMaster — Complete Team Code Explanation & Architecture Guide
-### University A6 Data Structures Project (Explanation in Hinglish & English)
+### StockMaster Advanced Data Structures Project (Explanation in Hinglish & English)
 
 Welcome to the **StockMaster** source code walkthrough. This document is written in clear, simple language so every member of your team can easily understand how the code works, explain it to professors during the project viva, and answer questions with complete confidence.
 
@@ -54,8 +54,7 @@ com.stockmaster
 │   ├── SearchController.java   # 4 algorithm comparison search page
 │   ├── StockController.java    # Stock In/Out movements & validations
 │   ├── SaleController.java     # POS billing, invoice generation, MaxHeap rankings
-│   ├── HistoryController.java  # Comprehensive audit trail & date filtering
-│   └── DsaAnalysisController.java# Real-time System.nanoTime() benchmarking page
+│   └── HistoryController.java  # Comprehensive audit trail & date filtering
 ├── dsa
 │   ├── HashTable.java          # Custom Hash Table with Separate Chaining & Rehashing
 │   ├── AVLTree.java            # Custom Self-Balancing BST with 4 Rotations

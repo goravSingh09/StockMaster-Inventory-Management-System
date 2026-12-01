@@ -1,5 +1,6 @@
 package com.stockmaster.exception;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,15 +16,39 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(InsufficientStockException.class)
-    public String handleInsufficientStock(InsufficientStockException ex, RedirectAttributes redirectAttributes) {
+    public String handleInsufficientStock(InsufficientStockException ex,
+                                          HttpServletRequest request,
+                                          RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        String uri = request.getRequestURI();
+        if (uri != null && uri.startsWith("/sales")) {
+            return "redirect:/sales/new";
+        }
         return "redirect:/stock";
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
-    public String handleDuplicateResource(DuplicateResourceException ex, RedirectAttributes redirectAttributes) {
+    public String handleDuplicateResource(DuplicateResourceException ex,
+                                          HttpServletRequest request,
+                                          RedirectAttributes redirectAttributes) {
         redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        String uri = request.getRequestURI();
+        if (uri != null && uri.matches("^/products/\\d+$")) {
+            return "redirect:" + uri + "/edit";
+        }
         return "redirect:/products/new";
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public String handleIllegalArgument(IllegalArgumentException ex,
+                                        HttpServletRequest request,
+                                        RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        String uri = request.getRequestURI();
+        if (uri != null && uri.startsWith("/sales")) {
+            return "redirect:/sales/new";
+        }
+        return "redirect:/dashboard";
     }
 
     @ExceptionHandler(Exception.class)

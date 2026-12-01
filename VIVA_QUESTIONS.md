@@ -1,5 +1,5 @@
 # StockMaster — Comprehensive University Technical Viva Guide (25 Questions & Answers)
-### Academic Project: Inventory Management System Using Advanced Data Structures (University A6)
+### Academic Project: Inventory Management System Using Advanced Data Structures (StockMaster)
 
 ---
 
@@ -87,7 +87,7 @@ StockMaster mein jab user sorted product codes chahta hai, to hume extra sorting
 
 ### Q9. Aapne Java ke built-in `java.util.HashMap` ya `PriorityQueue` ko kyun nahi use kiya?
 **Answer (Hinglish):**
-University A6 Project ka primary mandatory requirement tha custom Core Java implementation demonstrate karna. Agar hum built-in library classes use karte, to evaluator humare internal DSA concepts (rotations, pointers, collision chains, heapify) ko evaluate nahi kar pate. Humne `HashTable.java`, `AVLTree.java`, `MaxHeap.java`, `BinarySearch.java`, `MergeSort.java`, aur `QuickSort.java` sab khud Core Java mein implement kiye hain.
+StockMaster Project ka primary mandatory requirement tha custom Core Java implementation demonstrate karna. Agar hum built-in library classes use karte, to evaluator humare internal DSA concepts (rotations, pointers, collision chains, heapify) ko evaluate nahi kar pate. Humne `HashTable.java`, `AVLTree.java`, `MaxHeap.java`, `BinarySearch.java`, `MergeSort.java`, aur `QuickSort.java` sab khud Core Java mein implement kiye hain.
 
 ---
 
@@ -133,10 +133,10 @@ Jab `availableQuantity <= minStockLevel` hota hai:
 
 ---
 
-### Q14. Benchmark page par System.nanoTime() kyun use kiya gaya aur JIT warm-up kyun zaroori tha?
+### Q14. Search algorithm comparisons mein System.nanoTime() kyun use kiya gaya?
 **Answer (Hinglish):**
 - `System.currentTimeMillis()` sirf millisecond precision deta hai jo modern CPU par fast algorithms ($O(1)$ lookup) ke liye 0 ms dikha deta. `System.nanoTime()` nanosecond ($10^{-9}$ sec) precision deta hai.
-- **JIT Warm-up:** Java Virtual Machine initial runs mein byte-code interpret karta hai. Thodi der baad C1/C2 JIT compiler code ko native machine code mein compile karta hai. Agar hum pehli run ko measure karein, to compilation time include ho jayega. Isliye hum pehle 15 warm-up iterations chalate hain aur phir 40 trials ka average calculate karte hain.
+- Isliye hum `/search` workbench par real-time nanoseconds measure karte hain taaki Hash Table, AVL Tree, Binary Search aur Linear Search ke exact elapsed times accurately demonstrate ho sakein.
 
 ---
 

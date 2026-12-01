@@ -5,9 +5,9 @@
 [![Frontend](https://img.shields.io/badge/Frontend-Thymeleaf%20%7C%20Bootstrap%205%20%7C%20Chart.js-8993be?logo=bootstrap&logoColor=white)](https://getbootstrap.com/)
 [![Database](https://img.shields.io/badge/Database-MySQL%20%7C%20Spring%20Data%20JPA-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
 [![Testing](https://img.shields.io/badge/Testing-JUnit%205%20%2830%2F30%20Passed%29-25A162?logo=junit5&logoColor=white)](https://junit.org/junit5/)
-[![License](https://img.shields.io/badge/Academic-University%20A6%20Project-blue)]()
+[![License](https://img.shields.io/badge/Project-StockMaster%20DSA-blue)]()
 
-> **University A6 Data Structures Project**: A commercial-grade, full-stack inventory management web application combining relational persistence with **ground-up Core Java implementations of custom advanced data structures and algorithms** (Hash Table, AVL Tree, Max Heap, Binary Search, Merge Sort, Quick Sort).
+> **StockMaster Advanced Data Structures Project**: A commercial-grade, full-stack inventory management web application combining relational persistence with **ground-up Core Java implementations of custom advanced data structures and algorithms** (Hash Table, AVL Tree, Max Heap, Binary Search, Merge Sort, Quick Sort).
 
 ---
 
@@ -85,11 +85,6 @@ Allows the user to search for any product and choose between **four distinct sea
 ### 8. 📜 Complete Inventory & Sales History
 - Consolidated audit trail of all physical stock movements (`STOCK_IN` and `STOCK_OUT`).
 - Filter transactions by type, product ID, or date range.
-
-### 9. ⚡ Live DSA Performance Analysis
-- **Empirical Benchmarking Suite**: Tests all 4 search algorithms and both sorting algorithms against dynamic datasets of **100, 1,000, 5,000, and 10,000 products**.
-- **JIT Warm-up Engine**: Runs 500 untimed burn-in iterations prior to sampling to ensure JVM HotSpot C1/C2 native compilation, eliminating first-run timing distortions.
-- **Metrics Collected**: Real execution time measured via `System.nanoTime()` averaged over 10 repeated trials, total comparison operations, and interactive Chart.js logarithmic comparison charts.
 
 ---
 

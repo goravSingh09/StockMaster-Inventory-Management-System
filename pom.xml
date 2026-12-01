@@ -15,7 +15,7 @@
     <artifactId>stockmaster-inventory-system</artifactId>
     <version>1.0.0</version>
     <name>StockMaster</name>
-    <description>University A6 Data Structures Project - Inventory Management System Using Advanced DSA</description>
+    <description>StockMaster - Inventory Management System Using Advanced DSA</description>
 
     <properties>
         <java.version>17</java.version>

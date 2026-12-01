@@ -1,5 +1,5 @@
 # StockMaster — Project Architecture & System Design Document
-### University A6 Data Structures Project
+### StockMaster Advanced Data Structures Project
 
 ---
 
@@ -27,7 +27,6 @@ flowchart TB
         SaleCtrl[SaleController]
         SearchCtrl[SearchController]
         HistoryCtrl[HistoryController]
-        DsaCtrl[DsaAnalysisController]
     end
 
     subgraph Service_Layer [Business Logic & Service Layer]
@@ -35,7 +34,6 @@ flowchart TB
         StockSvc[StockService]
         SaleSvc[SaleService]
         DashSvc[DashboardService]
-        BenchSvc[DsaBenchmarkService]
     end
 
     subgraph DSA_Index_Layer [Custom Core Java DSA Engine - In-Memory]

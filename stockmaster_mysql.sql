@@ -1,6 +1,6 @@
 -- ===================================================================
 -- StockMaster Inventory Management System - MySQL 8.0 DDL & Seed Script
--- University A6 Data Structures Project
+-- StockMaster Inventory Management System
 -- ===================================================================
 
 CREATE DATABASE IF NOT EXISTS `stockmaster_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

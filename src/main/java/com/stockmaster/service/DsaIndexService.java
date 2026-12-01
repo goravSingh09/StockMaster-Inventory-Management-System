@@ -32,7 +32,9 @@ public class DsaIndexService {
     private static final Logger log = LoggerFactory.getLogger(DsaIndexService.class);
 
     private final HashTable<String, Product> productHashTable = new HashTable<>(64);
+    private final HashTable<String, Product> productNameHashTable = new HashTable<>(64);
     private final AVLTree<String, Product> productAVLTree = new AVLTree<>();
+    private final AVLTree<String, Product> productNameAVLTree = new AVLTree<>();
     private final MaxHeap<ProductSalesDto> bestSellingMaxHeap =
             new MaxHeap<>(Comparator.comparingInt(ProductSalesDto::getUnitsSold));
 
@@ -45,13 +47,20 @@ public class DsaIndexService {
         rwLock.writeLock().lock();
         try {
             productHashTable.clear();
+            productNameHashTable.clear();
             productAVLTree.clear();
+            productNameAVLTree.clear();
             bestSellingMaxHeap.clear();
 
             if (products != null) {
                 for (Product product : products) {
                     productHashTable.put(product.getProductCode(), product);
                     productAVLTree.insert(product.getProductCode(), product);
+                    if (product.getName() != null && !product.getName().isBlank()) {
+                        String upperName = product.getName().trim().toUpperCase();
+                        productNameHashTable.put(upperName, product);
+                        productNameAVLTree.insert(upperName, product);
+                    }
                 }
             }
 
@@ -67,7 +76,7 @@ public class DsaIndexService {
     }
 
     /**
-     * Inserts or updates a product in both HashTable and AVLTree.
+     * Inserts or updates a product in both HashTable and AVLTree (by code and name).
      */
     public void indexProduct(Product product) {
         if (product == null || product.getProductCode() == null) {
@@ -77,22 +86,48 @@ public class DsaIndexService {
         try {
             productHashTable.put(product.getProductCode(), product);
             productAVLTree.insert(product.getProductCode(), product);
+            if (product.getName() != null && !product.getName().isBlank()) {
+                String upperName = product.getName().trim().toUpperCase();
+                productNameHashTable.put(upperName, product);
+                productNameAVLTree.insert(upperName, product);
+            }
         } finally {
             rwLock.writeLock().unlock();
         }
     }
 
     /**
-     * Removes a product from HashTable and AVLTree.
+     * Removes a product from HashTable and AVLTree by product code.
      */
     public void removeProduct(String productCode) {
-        if (productCode == null) {
+        removeProduct(productCode, null);
+    }
+
+    /**
+     * Removes a product from HashTable and AVLTree by product code and optional product name.
+     */
+    public void removeProduct(String productCode, String productName) {
+        if (productCode == null && productName == null) {
             return;
         }
         rwLock.writeLock().lock();
         try {
-            productHashTable.remove(productCode);
-            productAVLTree.delete(productCode);
+            String resolvedName = productName;
+            if (resolvedName == null && productCode != null) {
+                Product existing = productHashTable.get(productCode);
+                if (existing != null) {
+                    resolvedName = existing.getName();
+                }
+            }
+            if (productCode != null) {
+                productHashTable.remove(productCode);
+                productAVLTree.delete(productCode);
+            }
+            if (resolvedName != null && !resolvedName.isBlank()) {
+                String upperName = resolvedName.trim().toUpperCase();
+                productNameHashTable.remove(upperName);
+                productNameAVLTree.delete(upperName);
+            }
         } finally {
             rwLock.writeLock().unlock();
         }
@@ -111,12 +146,42 @@ public class DsaIndexService {
     }
 
     /**
+     * O(1) Hash Table Lookup by exact Product Name.
+     */
+    public Product searchByNameHashTable(String productName) {
+        if (productName == null) {
+            return null;
+        }
+        rwLock.readLock().lock();
+        try {
+            return productNameHashTable.get(productName.trim().toUpperCase());
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    /**
      * O(log N) AVL Tree Lookup by Product Code.
      */
     public Product searchByAVLTree(String productCode) {
         rwLock.readLock().lock();
         try {
             return productAVLTree.search(productCode);
+        } finally {
+            rwLock.readLock().unlock();
+        }
+    }
+
+    /**
+     * O(log N) AVL Tree Lookup by exact Product Name.
+     */
+    public Product searchByNameAVLTree(String productName) {
+        if (productName == null) {
+            return null;
+        }
+        rwLock.readLock().lock();
+        try {
+            return productNameAVLTree.search(productName.trim().toUpperCase());
         } finally {
             rwLock.readLock().unlock();
         }
