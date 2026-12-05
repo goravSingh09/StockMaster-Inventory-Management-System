@@ -9,8 +9,11 @@
             <div class="sm-card p-5">
                 <i class="bi bi-exclamation-triangle-fill text-danger fs-1 mb-3 d-block"></i>
                 <h3 class="fw-bold mb-2 text-dark" th:text="${errorTitle != null ? errorTitle : 'Unexpected Error'}">Unexpected Error</h3>
-                <p class="text-secondary mb-4" th:text="${errorMessage != null ? errorMessage : 'The server encountered an issue processing your request.'}">
+                <p class="text-secondary mb-3" th:text="${errorMessage != null ? errorMessage : 'The server encountered an issue processing your request.'}">
                     Please return to the dashboard or contact your administrator.
+                </p>
+                <p th:if="${errorReference != null}" class="small text-muted mb-4">
+                    Reference ID: <code th:text="${errorReference}">ERR-00000000</code>
                 </p>
                 <div class="d-flex justify-content-center gap-2">
                     <a th:href="@{/dashboard}" class="btn btn-primary">

@@ -4,8 +4,12 @@ import com.stockmaster.config.CsrfTokenService;
 import com.stockmaster.controller.AuthController;
 import com.stockmaster.dto.AdminSessionDto;
 import com.stockmaster.entity.Admin;
+import com.stockmaster.entity.Product;
+import com.stockmaster.exception.GlobalExceptionHandler;
 import com.stockmaster.repository.AdminRepository;
 import com.stockmaster.repository.ProductRepository;
+import com.stockmaster.repository.SaleRepository;
+import com.stockmaster.repository.StockTransactionRepository;
 import com.stockmaster.service.AdminAuthService;
 import com.stockmaster.service.LoginRateLimiterService;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,9 +18,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.ui.ExtendedModelMap;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -40,7 +47,16 @@ class SecurityHardeningTest {
     private ProductRepository productRepository;
 
     @Autowired
+    private SaleRepository saleRepository;
+
+    @Autowired
+    private StockTransactionRepository transactionRepository;
+
+    @Autowired
     private AdminAuthService authService;
+
+    @Autowired
+    private GlobalExceptionHandler globalExceptionHandler;
 
     private String originalHash;
 
@@ -256,5 +272,119 @@ class SecurityHardeningTest {
             restore.setRecoveryUsedAt(prevRecoveryAt);
             adminRepository.save(restore);
         }
+    }
+
+    @Test
+    @DisplayName("Security response headers (CSP, XFO, XCTO, Referrer-Policy, HSTS on HTTPS) are enforced at runtime")
+    void testSecurityResponseHeadersEnforced() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                .andExpect(header().exists("Permissions-Policy"))
+                .andExpect(header().string("Content-Security-Policy", containsString("https://cdn.jsdelivr.net")))
+                .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'none'")))
+                .andExpect(header().doesNotExist("Strict-Transport-Security"));
+
+        mockMvc.perform(get("/login").secure(true))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Strict-Transport-Security", "max-age=31536000; includeSubDomains"));
+    }
+
+    @Test
+    @DisplayName("POS rejects negative/zero quantities via @Valid, escapes DOM options safely, and processes valid sales")
+    void testPosValidationDomXssAndNormalSaleFlow() throws Exception {
+        MvcResult loginPage = mockMvc.perform(get("/login")).andReturn();
+        MockHttpSession session = (MockHttpSession) loginPage.getRequest().getSession(false);
+        String loginCsrf = (String) session.getAttribute(CsrfTokenService.SESSION_CSRF_TOKEN_KEY);
+
+        mockMvc.perform(post("/login")
+                        .session(session)
+                        .param("_csrf", loginCsrf)
+                        .param("username", "admin")
+                        .param("password", "test-bootstrap-secret"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/dashboard"));
+
+        String csrf = (String) session.getAttribute(CsrfTokenService.SESSION_CSRF_TOKEN_KEY);
+
+        // Verify existing pages load cleanly with security headers
+        mockMvc.perform(get("/dashboard").session(session))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Frame-Options", "DENY"));
+        mockMvc.perform(get("/products").session(session))
+                .andExpect(status().isOk());
+
+        // Verify /sales/new uses safe DOM APIs instead of raw innerHTML interpolation
+        mockMvc.perform(get("/sales/new").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("tr.innerHTML"))))
+                .andExpect(content().string(containsString("opt.textContent")));
+
+        Product target = productRepository.findByProductCode("ELC-1002").orElseThrow();
+        int initialStock = target.getAvailableQuantity();
+        long initialSalesCount = saleRepository.count();
+        long initialTxCount = transactionRepository.count();
+
+        // Negative and zero quantities must return HTTP 400 with visible validation errors without changing DB state
+        for (String badQty : new String[]{"-3", "0"}) {
+            mockMvc.perform(post("/sales")
+                            .session(session)
+                            .param("_csrf", csrf)
+                            .param("customerName", "Abuse Test")
+                            .param("paymentMethod", "CASH")
+                            .param("items[0].productId", String.valueOf(target.getId()))
+                            .param("items[0].quantity", badQty))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(view().name("sales/create"))
+                    .andExpect(content().string(containsString("Quantity must be at least 1")));
+
+            assertEquals(initialStock, productRepository.findById(target.getId()).orElseThrow().getAvailableQuantity());
+            assertEquals(initialSalesCount, saleRepository.count());
+            assertEquals(initialTxCount, transactionRepository.count());
+        }
+
+        // Valid POS checkout must succeed normally and redirect to invoice
+        MvcResult saleResult = mockMvc.perform(post("/sales")
+                        .session(session)
+                        .param("_csrf", csrf)
+                        .param("customerName", "Verified Buyer")
+                        .param("paymentMethod", "CARD")
+                        .param("discountAmount", "0.00")
+                        .param("items[0].productId", String.valueOf(target.getId()))
+                        .param("items[0].quantity", "1"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        String redirected = saleResult.getResponse().getRedirectedUrl();
+        assertNotNull(redirected);
+        assertTrue(redirected.matches("^/sales/\\d+/invoice$"));
+        assertEquals(initialStock - 1, productRepository.findById(target.getId()).orElseThrow().getAvailableQuantity());
+        assertEquals(initialSalesCount + 1, saleRepository.count());
+        assertEquals(initialTxCount + 1, transactionRepository.count());
+    }
+
+    @Test
+    @DisplayName("Unhandled exceptions hide internal SQL/system messages and render a reference ID")
+    void testUnhandledExceptionHidesInternalDetailsAndShowsReferenceId() {
+        MockHttpServletRequest req = new MockHttpServletRequest("GET", "/products");
+        MockHttpServletResponse resp = new MockHttpServletResponse();
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        String viewName = globalExceptionHandler.handleGeneralException(
+                new RuntimeException("SQL syntax error near SELECT password_hash FROM admin"),
+                req,
+                resp,
+                model
+        );
+
+        assertEquals("error", viewName);
+        assertEquals(500, resp.getStatus());
+        String userMsg = String.valueOf(model.getAttribute("errorMessage"));
+        String refId = String.valueOf(model.getAttribute("errorReference"));
+        assertFalse(userMsg.contains("SQL syntax"));
+        assertFalse(userMsg.contains("password_hash"));
+        assertTrue(refId.startsWith("ERR-"));
     }
 }

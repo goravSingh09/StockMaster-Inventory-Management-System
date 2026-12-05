@@ -99,4 +99,23 @@ class SaleServiceTest {
         verify(saleRepository, never()).save(any());
         verify(productRepository, never()).saveAll(any());
     }
+
+    @Test
+    @DisplayName("Should reject zero or negative line-item quantities without modifying stock or sales")
+    void testZeroAndNegativeQuantityRejected() {
+        when(productRepository.findById(10L)).thenReturn(Optional.of(laptop));
+
+        for (int badQty : new int[]{0, -5}) {
+            SaleRequestDto req = new SaleRequestDto();
+            req.setCustomerName("Bad Input Customer");
+            req.setItems(List.of(new SaleItemRequestDto(10L, badQty)));
+
+            assertThrows(IllegalArgumentException.class, () -> saleService.processSale(req));
+            assertEquals(5, laptop.getAvailableQuantity());
+        }
+
+        verify(saleRepository, never()).save(any());
+        verify(productRepository, never()).saveAll(any());
+        verify(transactionRepository, never()).saveAll(any());
+    }
 }

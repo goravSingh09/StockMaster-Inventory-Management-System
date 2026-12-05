@@ -6,6 +6,7 @@ import com.stockmaster.entity.Product;
 import com.stockmaster.entity.Sale;
 import com.stockmaster.service.ProductService;
 import com.stockmaster.service.SaleService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -53,9 +54,11 @@ public class SaleController {
     @PostMapping
     public String createSale(@Valid @ModelAttribute("saleRequest") SaleRequestDto request,
                              BindingResult bindingResult,
+                             HttpServletResponse response,
                              Model model,
                              RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             List<Product> availableProducts = productService.getAllProducts().stream()
                     .filter(p -> p.getAvailableQuantity() > 0)
                     .toList();

@@ -62,6 +62,13 @@ public class SaleService {
         String invoiceNumber = "INV-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
 
         for (SaleItemRequestDto itemDto : request.getItems()) {
+            if (itemDto == null || itemDto.getProductId() == null) {
+                throw new IllegalArgumentException("Each sale item must reference a valid product.");
+            }
+            if (itemDto.getQuantity() == null || itemDto.getQuantity() <= 0) {
+                throw new IllegalArgumentException("Sale item quantity must be greater than zero.");
+            }
+
             Product product = productRepository.findById(itemDto.getProductId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product not found with ID: " + itemDto.getProductId()));
 

@@ -1,5 +1,6 @@
 package com.stockmaster.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -18,6 +19,7 @@ public class SaleRequestDto {
 
     private String notes;
 
+    @Valid
     @NotEmpty(message = "Sale must contain at least one product")
     private List<SaleItemRequestDto> items = new ArrayList<>();
 

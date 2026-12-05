@@ -12,6 +12,16 @@
         <div th:replace="~{fragments/layout :: alerts}"></div>
 
         <form th:action="@{/sales}" th:object="${saleRequest}" method="post" id="posForm">
+            <div th:if="${#fields.hasErrors('*')}" class="alert alert-danger shadow-sm mb-4" role="alert">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+                    <strong>Please correct the following checkout errors:</strong>
+                </div>
+                <ul class="mb-0 ps-4 small">
+                    <li th:each="err : ${#fields.errors('*')}" th:text="${err}">Invalid input</li>
+                </ul>
+            </div>
+
             <div class="row g-4">
                 <!-- Customer & Payment Details Card -->
                 <div class="col-12 col-lg-4">
@@ -147,37 +157,80 @@ function addLineItem() {
     const tbody = document.getElementById('lineItemsBody');
     const rowIndex = rowCounter++;
 
-    let productOptions = '<option value="">-- Choose Product --</option>';
-    availableProducts.forEach(p => {
-        productOptions += `<option value="${p.id}" data-price="${p.sellingPrice}" data-stock="${p.availableQuantity}">
-            ${p.productCode} - ${p.name} ($${Number(p.sellingPrice).toFixed(2)})
-        </option>`;
-    });
-
     const tr = document.createElement('tr');
     tr.id = `row-${rowIndex}`;
-    tr.innerHTML = `
-        <td>
-            <select name="items[${rowIndex}].productId" class="form-select form-select-sm product-select" required onchange="onProductChange(${rowIndex})">
-                ${productOptions}
-            </select>
-        </td>
-        <td class="text-center">
-            <span class="badge bg-secondary-subtle text-dark border stock-badge" id="stock-${rowIndex}">-</span>
-        </td>
-        <td>
-            <input type="number" name="items[${rowIndex}].quantity" class="form-control form-select-sm qty-input"
-                   id="qty-${rowIndex}" min="1" value="1" required oninput="onQtyChange(${rowIndex})">
-        </td>
-        <td class="text-end fw-bold subtotal-cell" id="subtotal-${rowIndex}">
-            $0.00
-        </td>
-        <td class="text-center">
-            <button type="button" class="btn btn-sm btn-outline-danger p-1" onclick="removeLineItem(${rowIndex})">
-                <i class="bi bi-trash"></i>
-            </button>
-        </td>
-    `;
+
+    // Product select cell (constructed safely with DOM APIs + textContent to avoid XSS)
+    const tdProduct = document.createElement('td');
+    const select = document.createElement('select');
+    select.name = `items[${rowIndex}].productId`;
+    select.className = 'form-select form-select-sm product-select';
+    select.required = true;
+    select.addEventListener('change', () => onProductChange(rowIndex));
+
+    const defaultOpt = document.createElement('option');
+    defaultOpt.value = '';
+    defaultOpt.textContent = '-- Choose Product --';
+    select.appendChild(defaultOpt);
+
+    availableProducts.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.id != null ? String(p.id) : '';
+        opt.setAttribute('data-price', p.sellingPrice != null ? String(p.sellingPrice) : '0');
+        opt.setAttribute('data-stock', p.availableQuantity != null ? String(p.availableQuantity) : '0');
+        const code = p.productCode != null ? String(p.productCode) : '';
+        const name = p.name != null ? String(p.name) : '';
+        const priceStr = Number(p.sellingPrice || 0).toFixed(2);
+        opt.textContent = `${code} - ${name} ($${priceStr})`;
+        select.appendChild(opt);
+    });
+    tdProduct.appendChild(select);
+    tr.appendChild(tdProduct);
+
+    // Stock badge cell
+    const tdStock = document.createElement('td');
+    tdStock.className = 'text-center';
+    const stockSpan = document.createElement('span');
+    stockSpan.className = 'badge bg-secondary-subtle text-dark border stock-badge';
+    stockSpan.id = `stock-${rowIndex}`;
+    stockSpan.textContent = '-';
+    tdStock.appendChild(stockSpan);
+    tr.appendChild(tdStock);
+
+    // Quantity input cell
+    const tdQty = document.createElement('td');
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.name = `items[${rowIndex}].quantity`;
+    qtyInput.className = 'form-control form-select-sm qty-input';
+    qtyInput.id = `qty-${rowIndex}`;
+    qtyInput.min = '1';
+    qtyInput.value = '1';
+    qtyInput.required = true;
+    qtyInput.addEventListener('input', () => onQtyChange(rowIndex));
+    tdQty.appendChild(qtyInput);
+    tr.appendChild(tdQty);
+
+    // Subtotal cell
+    const tdSubtotal = document.createElement('td');
+    tdSubtotal.className = 'text-end fw-bold subtotal-cell';
+    tdSubtotal.id = `subtotal-${rowIndex}`;
+    tdSubtotal.textContent = '$0.00';
+    tr.appendChild(tdSubtotal);
+
+    // Remove button cell
+    const tdAction = document.createElement('td');
+    tdAction.className = 'text-center';
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-sm btn-outline-danger p-1';
+    removeBtn.addEventListener('click', () => removeLineItem(rowIndex));
+    const trashIcon = document.createElement('i');
+    trashIcon.className = 'bi bi-trash';
+    removeBtn.appendChild(trashIcon);
+    tdAction.appendChild(removeBtn);
+    tr.appendChild(tdAction);
+
     tbody.appendChild(tr);
     calculateTotals();
 }
